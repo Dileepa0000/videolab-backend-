@@ -38,11 +38,25 @@
         <div class="container">
             <div class="row justify-content-center">
                 <div class="col-xxl-4 col-lg-5">
+                    <style>
+                        :root {
+                            --ct-primary: #6C5CE7 !important;
+                            --ct-primary-rgb: 108, 92, 231 !important;
+                        }
+                        .bg-primary, .btn-primary {
+                            background: linear-gradient(135deg, #6C5CE7 0%, #8E44AD 100%) !important;
+                            border-color: #6C5CE7 !important;
+                        }
+                        .btn-primary:hover {
+                            background: linear-gradient(135deg, #5B4BC4 0%, #7D3C98 100%) !important;
+                        }
+                    </style>
                     <div class="card">
-                        <div class="card-header py-4 text-center bg-primary">
-                            <a href="index.html">
-                                <span><img src="{{ asset('assets/img/logo.png') }}" alt="logo"
-                                        height="22"></span>
+                        <div class="card-header py-3 text-center" style="background: linear-gradient(135deg, #6C5CE7 0%, #15161A 100%);">
+                            <a href="/">
+                                <span style="font-size: 26px; font-weight: 800; letter-spacing: 2px; color: #FFFFFF; font-family: 'Segoe UI', sans-serif;">
+                                    VIDEO<span style="color: #00CEC9;">LAB</span>
+                                </span>
                             </a>
                         </div>
                         <div class="card-body p-4">

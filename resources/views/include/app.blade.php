@@ -34,6 +34,22 @@
     <link href="{{ asset('assets/css/app-saas.min.css')}}" rel="stylesheet" type="text/css" id="app-style" />
     <!-- Icons css -->
     <link href="{{ asset('assets/css/icons.min.css')}}" rel="stylesheet" type="text/css" />
+    <style>
+        :root {
+            --ct-primary: #6C5CE7 !important;
+            --ct-primary-rgb: 108, 92, 231 !important;
+        }
+        .bg-primary, .btn-primary, .page-item.active .page-link {
+            background: linear-gradient(135deg, #6C5CE7 0%, #8E44AD 100%) !important;
+            border-color: #6C5CE7 !important;
+        }
+        .text-primary {
+            color: #6C5CE7 !important;
+        }
+        .side-nav .side-nav-link:hover, .side-nav .side-nav-link:focus, .side-nav .side-nav-item.menuitem-active > .side-nav-link {
+            color: #00CEC9 !important;
+        }
+    </style>
 </head>
 
 <body>
@@ -133,22 +149,24 @@
         <div class="leftside-menu">
             <!-- Brand Logo Light -->
             <a href="{{ url('dashboard')}}" class="logo logo-light">
-                <span class="logo-lg">
-                    <img src="{{ asset('assets/img/logo.png')}}" alt="logo" class="img-fluid">
+                <span class="logo-lg" style="display: flex; align-items: center; justify-content: center; height: 70px;">
+                    <span style="font-size: 24px; font-weight: 800; letter-spacing: 2px; color: #FFFFFF; font-family: 'Segoe UI', sans-serif;">
+                        VIDEO<span style="color: #00CEC9;">LAB</span>
+                    </span>
                 </span>
-                <span class="logo-sm">
-                    <img src="{{ asset('assets/img/logo.png')}}" alt="logo" class="img-fluid">
-                    <!-- <img src="{{ asset('assets/img/logo-sm.png')}}" alt="small logo" class="img-fluid"> -->
+                <span class="logo-sm" style="display: flex; align-items: center; justify-content: center; height: 70px;">
+                    <span style="font-size: 18px; font-weight: 800; color: #00CEC9;">VL</span>
                 </span>
             </a>
             <!-- Brand Logo Dark -->
             <a href="{{ url('dashboard')}}" class="logo logo-dark">
-                <span class="logo-lg">
-                    <img src="{{ asset('assets/img/logo-dark.png')}}" alt="dark logo" class="img-fluid">
+                <span class="logo-lg" style="display: flex; align-items: center; justify-content: center; height: 70px;">
+                    <span style="font-size: 24px; font-weight: 800; letter-spacing: 2px; color: #FFFFFF; font-family: 'Segoe UI', sans-serif;">
+                        VIDEO<span style="color: #00CEC9;">LAB</span>
+                    </span>
                 </span>
-                <span class="logo-sm">
-                    <img src="{{ asset('assets/img/logo-dark.png')}}" alt="dark logo" class="img-fluid">
-                    <!-- <img src="{{ asset('assets/img/logo-dark-sm.png')}}" alt="small logo" class="img-fluid"> -->
+                <span class="logo-sm" style="display: flex; align-items: center; justify-content: center; height: 70px;">
+                    <span style="font-size: 18px; font-weight: 800; color: #00CEC9;">VL</span>
                 </span>
             </a>
             <!-- Sidebar Hover Menu Toggle Button -->
