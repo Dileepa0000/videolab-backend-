@@ -1,4 +1,8 @@
-const domainUrl = $("#appUrl").val();
+let rawUrl = $("#appUrl").val() || '';
+if (rawUrl && !rawUrl.endsWith('/')) {
+    rawUrl += '/';
+}
+const domainUrl = rawUrl;
 const user_type = $("#user_type").val();
 
 $.ajaxSetup({
