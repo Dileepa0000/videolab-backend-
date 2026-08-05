@@ -1002,7 +1002,133 @@
 
                             </form>
                         </div>{{-- /card-body --}}
-                    </div>{{-- /card --}}
+                    </div>{{-- /card Webex Pay --}}
+
+                    {{-- ═══════════════════════════════════════════════════════════
+                         PAYHERE (SRI LANKA) — Card / Local Payments Configuration
+                    ════════════════════════════════════════════════════════════════ --}}
+                    <div class="card mt-3">
+                        <div class="card-header d-flex align-items-center border-bottom">
+                            <h4 class="m-0 header-title">{{ __('PayHere (Sri Lanka)') }}</h4>
+                            <span class="badge bg-success ms-2">💳 Visa / Master / Amex / eZ Cash</span>
+                        </div>
+                        <div class="card-body">
+
+                            <div class="alert alert-success d-flex align-items-start" role="alert">
+                                <i class="mdi mdi-credit-card-outline me-2 fs-4"></i>
+                                <div>
+                                    <strong>{{ __('Sri Lanka Payment Gateway') }}</strong><br>
+                                    {{ __('Supports LKR currency, local Sri Lankan bank cards, eZ Cash, and mCash. Merchant Secret is encrypted at rest.') }}
+                                </div>
+                            </div>
+
+                            <form id="payHereSettingsForm" method="POST">
+                                @csrf
+                                <div class="row g-3">
+
+                                    {{-- ── Enable / Disable toggle ───────────────── --}}
+                                    <div class="col-12">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3 d-flex align-items-center justify-content-between">
+                                            <div>
+                                                <label class="form-label mb-0 fw-semibold">
+                                                    {{ __('Enable PayHere Gateway') }}
+                                                </label>
+                                                <p class="text-muted mb-0 small">
+                                                    {{ __('When enabled, users in Sri Lanka can buy coins using local cards and mobile wallets.') }}
+                                                </p>
+                                            </div>
+                                            <div class="ms-3">
+                                                <input name="payhere_status" type="checkbox"
+                                                    id="switchPayHere"
+                                                    {{ ($setting->payhere_status ?? 0) == 1 ? 'checked' : '' }}
+                                                    data-switch="success" />
+                                                <label for="switchPayHere"></label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- ── Mode: Sandbox / Live ──────────────────── --}}
+                                    <div class="col-md-4">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3">
+                                            <label for="payhere_mode" class="form-label fw-semibold">
+                                                {{ __('Gateway Mode') }}
+                                            </label>
+                                            <select name="payhere_mode" id="payhere_mode" class="form-select">
+                                                <option value="sandbox" {{ ($setting->payhere_mode ?? 'sandbox') === 'sandbox' ? 'selected' : '' }}>
+                                                    🧪 {{ __('Sandbox (Testing)') }}
+                                                </option>
+                                                <option value="live" {{ ($setting->payhere_mode ?? '') === 'live' ? 'selected' : '' }}>
+                                                    🚀 {{ __('Live (Production)') }}
+                                                </option>
+                                            </select>
+                                            <small class="text-muted">
+                                                {{ __('Use Sandbox for testing. Switch to Live when ready.') }}
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                    {{-- ── Merchant ID ────────────────────────────── --}}
+                                    <div class="col-md-4">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3">
+                                            <label for="payhere_merchant_id" class="form-label fw-semibold">
+                                                <i class="mdi mdi-account-card-details me-1"></i>{{ __('Merchant ID') }}
+                                            </label>
+                                            <input type="text" class="form-control" id="payhere_merchant_id"
+                                                name="payhere_merchant_id"
+                                                placeholder="e.g. 1210000"
+                                                value="{{ $setting->payhere_merchant_id ?? '' }}">
+                                            <small class="text-muted">
+                                                {{ __('Your 7-digit PayHere Merchant ID from payhere.lk') }}
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                    {{-- ── Merchant Secret ────────────────────────── --}}
+                                    <div class="col-md-4">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3">
+                                            <label for="payhere_merchant_secret" class="form-label fw-semibold">
+                                                <i class="mdi mdi-key me-1"></i>{{ __('Merchant Secret') }}
+                                            </label>
+                                            <input type="password" class="form-control" id="payhere_merchant_secret"
+                                                name="payhere_merchant_secret"
+                                                placeholder="{{ __('Leave blank to keep existing secret') }}"
+                                                autocomplete="new-password">
+                                            @if(!empty($setting->payhere_merchant_secret))
+                                                <small class="text-success">
+                                                    <i class="mdi mdi-check-circle"></i> {{ __('Secret configured') }}
+                                                </small>
+                                            @else
+                                                <small class="text-warning">
+                                                    <i class="mdi mdi-alert-circle"></i> {{ __('Not set') }}
+                                                </small>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    {{-- ── Server Notification URL ────────────────── --}}
+                                    <div class="col-12">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3">
+                                            <small class="text-muted">
+                                                <strong>{{ __('PayHere Notify URL (Copy to PayHere Dashboard):') }}</strong>
+                                                <code id="payhereNotifyUrlDisplay">{{ url('api/payhere/notify') }}</code>
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                </div>{{-- /row --}}
+
+                                <div class="mt-4 d-flex align-items-center gap-2">
+                                    <button type="submit" class="btn btn-success px-4">
+                                        <i class="mdi mdi-content-save me-1"></i>{{ __('Save PayHere Settings') }}
+                                    </button>
+                                    <span class="text-muted small">
+                                        {{ __('Merchant Secret is encrypted using AES-256.') }}
+                                    </span>
+                                </div>
+
+                            </form>
+                        </div>{{-- /card-body PayHere --}}
+                    </div>{{-- /card PayHere --}}
                 </div>{{-- /tab-pane paymentGateways --}}
 
                 {{-- DeepAR Settings --}}

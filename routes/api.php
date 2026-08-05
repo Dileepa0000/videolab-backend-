@@ -148,9 +148,10 @@ Route::middleware('checkHeader')->group(function () {
         Route::post('submitWithdrawalRequest', [WalletController::class, 'submitWithdrawalRequest'])->middleware('authorizeUser');
         Route::post('fetchMyWithdrawalRequest', [WalletController::class, 'fetchMyWithdrawalRequest'])->middleware('authorizeUser');
         Route::post('buyCoins', [WalletController::class, 'buyCoins'])->middleware('authorizeUser');
-        // ── Webex Pay ──────────────────────────────────────────────────
-        // Called by mobile app after Webex Pay SDK returns a transaction_id
+        // ── Webex Pay & PayHere ──────────────────────────────────────────
         Route::post('verifyWebexPayPurchase', [PaymentGatewayController::class, 'verifyWebexPayPurchase'])->middleware('authorizeUser');
+        Route::post('initiatePayHereCheckout', [PaymentGatewayController::class, 'initiatePayHereCheckout'])->middleware('authorizeUser');
+        Route::post('verifyPayHerePurchase', [PaymentGatewayController::class, 'verifyPayHerePurchase'])->middleware('authorizeUser');
         // ─────────────────────────────────────────────────────────────────────
 
 
@@ -193,4 +194,7 @@ Route::prefix('cron')->group(function () {
     // Don't use below function on your live environment, This will delete data from the platform. For Author only
     Route::get('cleanDemoAppData', [CronsController::class, 'cleanDemoAppData']);
 });
+
+// PayHere Server Notification Webhook (public)
+Route::post('payhere/notify', [PaymentGatewayController::class, 'payHereNotify']);
 

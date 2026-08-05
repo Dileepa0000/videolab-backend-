@@ -192,6 +192,8 @@ Route::middleware(['checkLogin'])->group(function () {
     // ── Payment Gateways (Admin) ──────────────────────────────────────────
     Route::post('saveWebexPaySettings', [PaymentGatewayController::class, 'saveWebexPaySettings'])->name('saveWebexPaySettings');
     Route::get('changeWebexPayStatus/{value}', [PaymentGatewayController::class, 'changeWebexPayStatus'])->name('changeWebexPayStatus');
+    Route::post('savePayHereSettings', [PaymentGatewayController::class, 'savePayHereSettings'])->name('savePayHereSettings');
+    Route::get('changePayHereStatus/{value}', [PaymentGatewayController::class, 'changePayHereStatus'])->name('changePayHereStatus');
     // ─────────────────────────────────────────────────────────────────────
 
     // Dummy Lives

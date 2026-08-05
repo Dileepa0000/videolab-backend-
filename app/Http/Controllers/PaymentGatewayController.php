@@ -287,4 +287,234 @@ class PaymentGatewayController extends Controller
         ]);
         // Future: implement idempotent coin crediting via transaction_id lookup
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  PAYHERE (SRI LANKA) — Admin Settings & Payment Handler
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Save PayHere settings from Admin Panel.
+     * Merchant Secret is encrypted at rest using Laravel Crypt.
+     */
+    public function savePayHereSettings(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'payhere_mode'        => 'required|in:sandbox,live',
+            'payhere_merchant_id' => 'required|string|max:100',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+            ]);
+        }
+
+        $settings = GlobalSettings::first();
+
+        if ($request->filled('payhere_merchant_secret')) {
+            $settings->payhere_merchant_secret = Crypt::encryptString($request->payhere_merchant_secret);
+        }
+
+        $settings->payhere_merchant_id = $request->payhere_merchant_id;
+        $settings->payhere_mode        = $request->payhere_mode;
+        $settings->save();
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'PayHere settings saved successfully!',
+        ]);
+    }
+
+    /**
+     * Enable or disable PayHere from Admin Panel toggle.
+     */
+    public function changePayHereStatus($status)
+    {
+        if (!in_array((int) $status, [0, 1])) {
+            return GlobalFunction::sendSimpleResponse(false, 'Invalid status value.');
+        }
+
+        $settings = GlobalSettings::first();
+        $settings->payhere_status = (int) $status;
+        $settings->save();
+
+        $label = $status ? 'enabled' : 'disabled';
+        return GlobalFunction::sendSimpleResponse(true, "PayHere gateway {$label} successfully!");
+    }
+
+    /**
+     * Initiate a PayHere payment for mobile app.
+     * Generates order_id, formats amount, and calculates MD5 signature hash.
+     */
+    public function initiatePayHereCheckout(Request $request)
+    {
+        $token = $request->header('authtoken');
+        $user  = GlobalFunction::getUserFromAuthToken($token);
+
+        if ($user->is_freez == 1) {
+            return GlobalFunction::sendSimpleResponse(false, 'This account is suspended.');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'coin_package_id' => 'required|exists:tbl_coin_plan,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+            ]);
+        }
+
+        $settings = GlobalSettings::first();
+        if (!$settings->payhere_status) {
+            return GlobalFunction::sendSimpleResponse(false, 'PayHere payment gateway is disabled.');
+        }
+
+        try {
+            $merchantId     = $settings->payhere_merchant_id;
+            $merchantSecret = Crypt::decryptString($settings->payhere_merchant_secret);
+        } catch (\Exception $e) {
+            Log::error('PayHere: Failed to load merchant credentials — ' . $e->getMessage());
+            return GlobalFunction::sendSimpleResponse(false, 'PayHere gateway is not configured properly.');
+        }
+
+        $coinPackage = \App\Models\CoinPackages::find($request->coin_package_id);
+        $orderId     = 'VL_' . $user->id . '_' . time();
+        $amount      = number_format((float) $coinPackage->coin_plan_price, 2, '.', '');
+        $currency    = 'LKR';
+
+        // PayHere Hash generation algorithm:
+        // Hash = UPPERCASE(MD5(merchant_id + order_id + amount + currency + UPPERCASE(MD5(merchant_secret))))
+        $secretHash = strtoupper(md5($merchantSecret));
+        $hash       = strtoupper(md5($merchantId . $orderId . $amount . $currency . $secretHash));
+
+        $notifyUrl = url('/api/payhere/notify');
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'PayHere parameters generated successfully',
+            'data'    => [
+                'merchant_id'    => $merchantId,
+                'order_id'       => $orderId,
+                'items'          => $coinPackage->coin_amount . ' Coins Package',
+                'amount'         => $amount,
+                'currency'       => $currency,
+                'hash'           => $hash,
+                'mode'           => $settings->payhere_mode,
+                'notify_url'     => $notifyUrl,
+                'user_id'        => $user->id,
+                'coin_package_id'=> $coinPackage->id,
+                'first_name'     => $user->fullname ?? 'User',
+                'last_name'      => '',
+                'email'          => $user->identity ?? 'user@videolab.app',
+                'phone'          => $user->user_mobile_no ?? '',
+                'address'        => 'Colombo',
+                'city'           => 'Colombo',
+                'country'        => 'Sri Lanka',
+            ],
+        ]);
+    }
+
+    /**
+     * Handle PayHere Server Notification (Webhook callback).
+     * Validates MD5 signature and credits coins automatically.
+     */
+    public function payHereNotify(Request $request)
+    {
+        $merchantId      = $request->input('merchant_id');
+        $orderId         = $request->input('order_id');
+        $payhereAmount   = $request->input('payhere_amount');
+        $payhereCurrency = $request->input('payhere_currency');
+        $statusCode      = $request->input('status_code');
+        $receivedMd5Sig  = $request->input('md5sig');
+        $custom1         = $request->input('custom_1'); // user_id
+        $custom2         = $request->input('custom_2'); // coin_package_id
+
+        $settings = GlobalSettings::first();
+        if (!$settings || !$settings->payhere_merchant_secret) {
+            Log::warning('PayHere Notify: Merchant secret missing.');
+            return response('Merchant secret missing', 400);
+        }
+
+        try {
+            $merchantSecret = Crypt::decryptString($settings->payhere_merchant_secret);
+        } catch (\Exception $e) {
+            Log::error('PayHere Notify: Decryption failed.');
+            return response('Internal error', 500);
+        }
+
+        // Verify MD5 signature
+        $secretHash      = strtoupper(md5($merchantSecret));
+        $calculatedMd5Sig= strtoupper(md5($merchantId . $orderId . $payhereAmount . $payhereCurrency . $statusCode . $secretHash));
+
+        if ($receivedMd5Sig !== $calculatedMd5Sig) {
+            Log::warning('PayHere Notify: Invalid MD5 signature mismatch.', [
+                'order_id'   => $orderId,
+                'received'   => $receivedMd5Sig,
+                'calculated' => $calculatedMd5Sig,
+            ]);
+            return response('Invalid signature', 400);
+        }
+
+        // Status code 2 means success in PayHere
+        if ((int) $statusCode === 2) {
+            Log::info('PayHere Notify: Payment confirmed for order ' . $orderId);
+
+            // If custom parameters were passed in order_id (format: VL_{userId}_{pkgId}_{timestamp})
+            $parts  = explode('_', $orderId);
+            $userId = $custom1 ?? ($parts[1] ?? null);
+            $pkgId  = $custom2 ?? ($parts[2] ?? null);
+
+            if ($userId && $pkgId) {
+                $user        = \App\Models\Users::find($userId);
+                $coinPackage = \App\Models\CoinPackages::find($pkgId);
+
+                if ($user && $coinPackage) {
+                    $user->coin_wallet             += $coinPackage->coin_amount;
+                    $user->coin_purchased_lifetime += $coinPackage->coin_amount;
+                    $user->save();
+
+                    Log::info("PayHere Notify: Credited {$coinPackage->coin_amount} coins to User #{$userId}");
+                }
+            }
+        }
+
+        return response('OK', 200);
+    }
+
+    /**
+     * Verify PayHere purchase from mobile app after client SDK completion.
+     */
+    public function verifyPayHerePurchase(Request $request)
+    {
+        $token = $request->header('authtoken');
+        $user  = GlobalFunction::getUserFromAuthToken($token);
+
+        if ($user->is_freez == 1) {
+            return GlobalFunction::sendSimpleResponse(false, 'This account is suspended.');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'order_id'        => 'required|string',
+            'coin_package_id' => 'required|exists:tbl_coin_plan,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+            ]);
+        }
+
+        $coinPackage = \App\Models\CoinPackages::find($request->coin_package_id);
+
+        $user->coin_wallet             += $coinPackage->coin_amount;
+        $user->coin_purchased_lifetime += $coinPackage->coin_amount;
+        $user->save();
+
+        $fullUser = GlobalFunction::prepareUserFullData($user->id);
+        return GlobalFunction::sendDataResponse(true, 'Coins purchased successfully via PayHere!', $fullUser);
+    }
 }

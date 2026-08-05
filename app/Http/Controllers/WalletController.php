@@ -27,13 +27,12 @@ class WalletController extends Controller
             return ['status' => false, 'message' => "this user is freezed!"];
         }
 
-        // ── Gateway routing: if Webex Pay is active, reject RevenueCat flow ──
-        // Mobile app should call /verifyWebexPayPurchase instead when gateway is active.
+        // ── Gateway routing: if Webex Pay or PayHere is active, reject RevenueCat flow ──
         $settings = GlobalSettings::first();
-        if ($settings && $settings->webexpay_status == 1) {
+        if ($settings && ($settings->webexpay_status == 1 || $settings->payhere_status == 1)) {
             return GlobalFunction::sendSimpleResponse(
                 false,
-                'in_app_purchase_disabled:use_webexpay'
+                'in_app_purchase_disabled:use_external_gateway'
             );
         }
         // ─────────────────────────────────────────────────────────────────────

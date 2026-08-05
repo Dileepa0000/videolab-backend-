@@ -715,10 +715,12 @@ class SettingsController extends Controller
         $data->userLevels = $userLevels;
         $data->dummyLives = $dummyLives;
 
-        // ── Payment Gateway — expose status only, NEVER expose keys via API ──
-        $data->webexpay_status = (int) ($data->webexpay_status ?? 0);
+        // ── Payment Gateways — expose status only, NEVER expose secrets via API ──
+        $data->webexpay_status     = (int) ($data->webexpay_status ?? 0);
+        $data->payhere_status      = (int) ($data->payhere_status ?? 0);
+        $data->payhere_merchant_id = $data->payhere_merchant_id ?? '';
         // Mask all sensitive credential fields from the public API response
-        unset($data->webexpay_api_key, $data->webexpay_secret_key, $data->webexpay_webhook_secret);
+        unset($data->webexpay_api_key, $data->webexpay_secret_key, $data->webexpay_webhook_secret, $data->payhere_merchant_secret);
         // ─────────────────────────────────────────────────────────────────────
 
         return response()->json([

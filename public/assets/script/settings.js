@@ -1224,4 +1224,47 @@ $(document).ready(function () {
     });
     // ── End Webex Pay Settings ─────────────────────────────────────────────────
 
+    // ── PayHere Settings ───────────────────────────────────────────────────────
+    $("#payHereSettingsForm").on("submit", function (event) {
+        event.preventDefault();
+        checkUserType(function () {
+            var formId = '#payHereSettingsForm';
+            var formdata = collectFormData(formId);
+
+            var statusValue = $("#switchPayHere").prop("checked") ? 1 : 0;
+            formdata.append('payhere_status', statusValue);
+
+            var url = `${domainUrl}savePayHereSettings`;
+            try {
+                doAjax(url, formdata).then(function (response) {
+                    hideFormSpinner(formId);
+                    if (response.status) {
+                        showSuccessToast(response.message);
+                    } else {
+                        showErrorToast(response.message);
+                    }
+                });
+            } catch (error) {
+                console.log('PayHere Settings Error: ', error.message);
+                showErrorToast(error.message);
+            }
+        });
+    });
+
+    $("#switchPayHere").on("change", function () {
+        var value = $(this).prop("checked") ? 1 : 0;
+        var url = `${domainUrl}changePayHereStatus/${value}`;
+        $.get(url, function (response) {
+            if (response.status) {
+                showSuccessToast(response.message);
+            } else {
+                showErrorToast(response.message);
+                $("#switchPayHere").prop("checked", !$(this).prop("checked"));
+            }
+        }).fail(function () {
+            showErrorToast('Failed to update PayHere gateway status.');
+        });
+    });
+    // ── End PayHere Settings ───────────────────────────────────────────────────
+
 });
