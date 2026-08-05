@@ -23,6 +23,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WalletController;
+use App\Http\Controllers\PaymentGatewayController;
 use Illuminate\Support\Facades\Route;
 
 // Group routes with common middleware
@@ -147,6 +148,10 @@ Route::middleware('checkHeader')->group(function () {
         Route::post('submitWithdrawalRequest', [WalletController::class, 'submitWithdrawalRequest'])->middleware('authorizeUser');
         Route::post('fetchMyWithdrawalRequest', [WalletController::class, 'fetchMyWithdrawalRequest'])->middleware('authorizeUser');
         Route::post('buyCoins', [WalletController::class, 'buyCoins'])->middleware('authorizeUser');
+        // ── Webex Pay ──────────────────────────────────────────────────
+        // Called by mobile app after Webex Pay SDK returns a transaction_id
+        Route::post('verifyWebexPayPurchase', [PaymentGatewayController::class, 'verifyWebexPayPurchase'])->middleware('authorizeUser');
+        // ─────────────────────────────────────────────────────────────────────
 
 
         // Report

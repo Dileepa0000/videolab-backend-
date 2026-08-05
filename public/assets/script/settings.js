@@ -1159,6 +1159,11 @@ $(document).ready(function () {
             localStorage.setItem("activeTab-settings", tabId);
         });
 
+        $(document).on("click", "#addOnBoardingScreenModal", function () {
+        });
+        $(document).on("click", "#editOnBoardingScreenModal", function () {
+        });
+
         previewImage('#inputeditDeepARFilterImage','#imgEditDeepARFilterPreview');
         previewImage('#inputaddDeepARFilterImage','#imgDeepARFilterPreview');
         previewImage('#inputAddOnboardingImage','#imgAddOnBoradingPreview');
@@ -1171,5 +1176,52 @@ $(document).ready(function () {
             removeImageSource('#imgEditOnBoradingPreview');
             resetForm('#editOnBoardingScreenForm');
         });
+
+    // ── Webex Pay Settings ─────────────────────────────────────────────────────
+    // Handle the save form submission
+    $("#webexPaySettingsForm").on("submit", function (event) {
+        event.preventDefault();
+        checkUserType(function () {
+            var formId = '#webexPaySettingsForm';
+            var formdata = collectFormData(formId);
+
+            // Map the checkbox state to 0 or 1
+            var statusValue = $("#switchWebexPay").prop("checked") ? 1 : 0;
+            formdata.append('webexpay_status', statusValue);
+
+            var url = `${domainUrl}saveWebexPaySettings`;
+            try {
+                doAjax(url, formdata).then(function (response) {
+                    hideFormSpinner(formId);
+                    if (response.status) {
+                        showSuccessToast(response.message);
+                    } else {
+                        showErrorToast(response.message);
+                    }
+                });
+            } catch (error) {
+                console.log('WebexPay Settings Error: ', error.message);
+                showErrorToast(error.message);
+            }
+        });
+    });
+
+    // Handle the toggle switch — instant enable/disable without full form save
+    $("#switchWebexPay").on("change", function () {
+        var value = $(this).prop("checked") ? 1 : 0;
+        var url = `${domainUrl}changeWebexPayStatus/${value}`;
+        $.get(url, function (response) {
+            if (response.status) {
+                showSuccessToast(response.message);
+            } else {
+                showErrorToast(response.message);
+                // Revert toggle on failure
+                $("#switchWebexPay").prop("checked", !$(this).prop("checked"));
+            }
+        }).fail(function () {
+            showErrorToast('Failed to update gateway status. Please try again.');
+        });
+    });
+    // ── End Webex Pay Settings ─────────────────────────────────────────────────
 
 });

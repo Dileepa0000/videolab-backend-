@@ -18,6 +18,7 @@ use App\Http\Controllers\ShopCategoryController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WalletController;
+use App\Http\Controllers\PaymentGatewayController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -188,6 +189,11 @@ Route::middleware(['checkLogin'])->group(function () {
     Route::post('changeCoinPackageStatus', [WalletController::class, 'changeCoinPackageStatus'])->name('changeCoinPackageStatus');
     Route::post('listCoinPackages', [WalletController::class, 'listCoinPackages'])->name('listCoinPackages');
 
+    // ── Payment Gateways (Admin) ──────────────────────────────────────────
+    Route::post('saveWebexPaySettings', [PaymentGatewayController::class, 'saveWebexPaySettings'])->name('saveWebexPaySettings');
+    Route::get('changeWebexPayStatus/{value}', [PaymentGatewayController::class, 'changeWebexPayStatus'])->name('changeWebexPayStatus');
+    // ─────────────────────────────────────────────────────────────────────
+
     // Dummy Lives
     Route::get('dummyLives', [LiveStreamController::class, 'dummyLives'])->name('dummyLives');
     Route::post('addDummyLive', [LiveStreamController::class, 'addDummyLive'])->name('addDummyLive');
@@ -261,3 +267,6 @@ Route::middleware(['checkLogin'])->group(function () {
     Route::post('languageEnableDisable', [LanguageController::class, 'languageEnableDisable'])->name('languageEnableDisable');
     Route::get('edit_csv/{id}', [LanguageController::class, 'edit_csv'])->name('edit_csv');
 });
+
+// ── Webex Pay Webhook (public — no auth, signature-verified internally) ────
+Route::post('webexpay/webhook', [PaymentGatewayController::class, 'webexPayWebhook'])->name('webexpay.webhook');

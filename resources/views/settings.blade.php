@@ -111,6 +111,12 @@
                             <i class="mdi mdi-settings-outline d-md-none d-block"></i>
                             <span class="d-none d-md-block">{{ __('Withdrawal Gateways') }}</span>
                         </a>
+                        <a class="main-nav-link nav-link" id="v-pills-paymentGateways-tab" data-bs-toggle="pill"
+                            href="#v-pills-paymentGateways" role="tab" aria-controls="v-pills-paymentGateways"
+                            aria-selected="false">
+                            <i class="mdi mdi-credit-card-outline d-md-none d-block"></i>
+                            <span class="d-none d-md-block">{{ __('Payment Gateways') }}</span>
+                        </a>
                         <a class="main-nav-link nav-link" id="v-pills-deepar-tab" data-bs-toggle="pill"
                             href="#v-pills-deepar" role="tab" aria-controls="v-pills-deepar" aria-selected="false">
                             <i class="mdi mdi-settings-outline d-md-none d-block"></i>
@@ -827,6 +833,178 @@
                         </div>
                     </div>
                 </div>
+
+                {{-- ═══════════════════════════════════════════════════════════
+                     PAYMENT GATEWAYS — Webex Pay Configuration
+                     Keys are encrypted at rest (AES-256). Never stored in plaintext.
+                ════════════════════════════════════════════════════════════════ --}}
+                <div class="tab-pane fade" id="v-pills-paymentGateways" role="tabpanel"
+                    aria-labelledby="v-pills-paymentGateways-tab">
+                    <div class="card">
+                        <div class="card-header d-flex align-items-center border-bottom">
+                            <h4 class="m-0 header-title">{{ __('Payment Gateways') }}</h4>
+                            <span class="badge bg-primary ms-2">Webex Pay</span>
+                        </div>
+                        <div class="card-body">
+
+                            {{-- ── Security notice ───────────────────────────────── --}}
+                            <div class="alert alert-info d-flex align-items-start" role="alert">
+                                <i class="mdi mdi-shield-lock-outline me-2 fs-4"></i>
+                                <div>
+                                    <strong>{{ __('High Security Mode') }}</strong><br>
+                                    {{ __('All API keys and secrets are encrypted before storage using AES-256. They are never transmitted to the mobile app.') }}
+                                </div>
+                            </div>
+
+                            <form id="webexPaySettingsForm" method="POST">
+                                @csrf
+                                <div class="row g-3">
+
+                                    {{-- ── Enable / Disable toggle ───────────────── --}}
+                                    <div class="col-12">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3 d-flex align-items-center justify-content-between">
+                                            <div>
+                                                <label class="form-label mb-0 fw-semibold">
+                                                    {{ __('Enable Webex Pay Gateway') }}
+                                                </label>
+                                                <p class="text-muted mb-0 small">
+                                                    {{ __('When enabled, the mobile app will use Webex Pay instead of In-App Purchases (RevenueCat).') }}
+                                                </p>
+                                            </div>
+                                            <div class="ms-3">
+                                                <input name="webexpay_status" type="checkbox"
+                                                    id="switchWebexPay"
+                                                    {{ ($setting->webexpay_status ?? 0) == 1 ? 'checked' : '' }}
+                                                    data-switch="primary" />
+                                                <label for="switchWebexPay"></label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- ── Mode: Sandbox / Live ──────────────────── --}}
+                                    <div class="col-md-4">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3">
+                                            <label for="webexpay_mode" class="form-label fw-semibold">
+                                                {{ __('Gateway Mode') }}
+                                            </label>
+                                            <select name="webexpay_mode" id="webexpay_mode" class="form-select">
+                                                <option value="sandbox" {{ ($setting->webexpay_mode ?? 'sandbox') === 'sandbox' ? 'selected' : '' }}>
+                                                    🧪 {{ __('Sandbox (Testing)') }}
+                                                </option>
+                                                <option value="live" {{ ($setting->webexpay_mode ?? '') === 'live' ? 'selected' : '' }}>
+                                                    🚀 {{ __('Live (Production)') }}
+                                                </option>
+                                            </select>
+                                            <small class="text-muted">
+                                                {{ __('Use Sandbox for testing. Switch to Live only when ready for real payments.') }}
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                    {{-- ── API Endpoint URL ──────────────────────── --}}
+                                    <div class="col-md-8">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3">
+                                            <label for="webexpay_endpoint_url" class="form-label fw-semibold">
+                                                {{ __('API Endpoint URL') }}
+                                            </label>
+                                            <input type="url" class="form-control" id="webexpay_endpoint_url"
+                                                name="webexpay_endpoint_url"
+                                                placeholder="https://api.webexpay.com/v1"
+                                                value="{{ $setting->webexpay_endpoint_url ?? '' }}">
+                                            <small class="text-muted">
+                                                {{ __('The base URL of the Webex Pay API (no trailing slash).') }}
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                    {{-- ── API Key ──────────────────────────────── --}}
+                                    <div class="col-md-4">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3">
+                                            <label for="webexpay_api_key" class="form-label fw-semibold">
+                                                <i class="mdi mdi-key me-1"></i>{{ __('API Key') }}
+                                            </label>
+                                            <input type="password" class="form-control" id="webexpay_api_key"
+                                                name="webexpay_api_key"
+                                                placeholder="{{ __('Leave blank to keep existing key') }}"
+                                                autocomplete="new-password">
+                                            @if(!empty($setting->webexpay_api_key))
+                                                <small class="text-success">
+                                                    <i class="mdi mdi-check-circle"></i> {{ __('Key configured') }}
+                                                </small>
+                                            @else
+                                                <small class="text-warning">
+                                                    <i class="mdi mdi-alert-circle"></i> {{ __('Not set') }}
+                                                </small>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    {{-- ── Secret Key ───────────────────────────── --}}
+                                    <div class="col-md-4">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3">
+                                            <label for="webexpay_secret_key" class="form-label fw-semibold">
+                                                <i class="mdi mdi-shield-key me-1"></i>{{ __('Secret Key') }}
+                                            </label>
+                                            <input type="password" class="form-control" id="webexpay_secret_key"
+                                                name="webexpay_secret_key"
+                                                placeholder="{{ __('Leave blank to keep existing key') }}"
+                                                autocomplete="new-password">
+                                            @if(!empty($setting->webexpay_secret_key))
+                                                <small class="text-success">
+                                                    <i class="mdi mdi-check-circle"></i> {{ __('Secret configured') }}
+                                                </small>
+                                            @else
+                                                <small class="text-warning">
+                                                    <i class="mdi mdi-alert-circle"></i> {{ __('Not set') }}
+                                                </small>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    {{-- ── Webhook Secret ────────────────────────── --}}
+                                    <div class="col-md-4">
+                                        <div class="bg-secondary-lighten border p-3 rounded-3">
+                                            <label for="webexpay_webhook_secret" class="form-label fw-semibold">
+                                                <i class="mdi mdi-webhook me-1"></i>{{ __('Webhook Signing Secret') }}
+                                            </label>
+                                            <input type="password" class="form-control" id="webexpay_webhook_secret"
+                                                name="webexpay_webhook_secret"
+                                                placeholder="{{ __('Leave blank to keep existing secret') }}"
+                                                autocomplete="new-password">
+                                            @if(!empty($setting->webexpay_webhook_secret))
+                                                <small class="text-success">
+                                                    <i class="mdi mdi-check-circle"></i> {{ __('Webhook secret configured') }}
+                                                </small>
+                                            @else
+                                                <small class="text-warning">
+                                                    <i class="mdi mdi-alert-circle"></i> {{ __('Not set') }}
+                                                </small>
+                                            @endif
+                                            <div class="mt-1">
+                                                <small class="text-muted">
+                                                    <strong>{{ __('Webhook URL:') }}</strong>
+                                                    <code id="webhookUrlDisplay">{{ url('webexpay/webhook') }}</code>
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>{{-- /row --}}
+
+                                <div class="mt-4 d-flex align-items-center gap-2">
+                                    <button type="submit" class="btn btn-primary px-4">
+                                        <i class="mdi mdi-content-save me-1"></i>{{ __('Save Payment Settings') }}
+                                    </button>
+                                    <span class="text-muted small">
+                                        {{ __('Keys are encrypted before storage — never stored in plaintext.') }}
+                                    </span>
+                                </div>
+
+                            </form>
+                        </div>{{-- /card-body --}}
+                    </div>{{-- /card --}}
+                </div>{{-- /tab-pane paymentGateways --}}
+
                 {{-- DeepAR Settings --}}
                 <div class="tab-pane fade" id="v-pills-deepar" role="tabpanel" aria-labelledby="v-pills-deepar-tab">
                     <div class="card">

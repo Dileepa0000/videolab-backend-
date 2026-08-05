@@ -715,6 +715,12 @@ class SettingsController extends Controller
         $data->userLevels = $userLevels;
         $data->dummyLives = $dummyLives;
 
+        // ── Payment Gateway — expose status only, NEVER expose keys via API ──
+        $data->webexpay_status = (int) ($data->webexpay_status ?? 0);
+        // Mask all sensitive credential fields from the public API response
+        unset($data->webexpay_api_key, $data->webexpay_secret_key, $data->webexpay_webhook_secret);
+        // ─────────────────────────────────────────────────────────────────────
+
         return response()->json([
             'status' => true,
             'message' => 'Settings Fetched',
