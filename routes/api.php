@@ -24,10 +24,13 @@ use App\Http\Controllers\StoryController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WalletController;
 use App\Http\Controllers\PaymentGatewayController;
+use App\Http\Controllers\PostPurchaseController;
 use Illuminate\Support\Facades\Route;
 
 // Group routes with common middleware
 Route::middleware('checkHeader')->group(function () {
+    Route::post('unlockPost', [PostPurchaseController::class, 'unlockPost']);
+    Route::post('checkPostAccess', [PostPurchaseController::class, 'checkPostAccess']);
 
     // Users
     Route::prefix('user')->group(function () {
