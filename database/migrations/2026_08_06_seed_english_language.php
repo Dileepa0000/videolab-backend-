@@ -7,13 +7,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $exists = DB::table('tbl_language')->where('code', 'en')->exists();
+        $exists = DB::table('languages')->where('code', 'en')->exists();
         if (!$exists) {
-            DB::table('tbl_language')->insert([
+            DB::table('languages')->insert([
                 'title' => 'English',
                 'code' => 'en',
                 'localized_title' => 'English',
-                'csv_file' => 'uploads/english.csv',
+                'csv_file' => 'assets/csv/english.csv',
                 'status' => 1,
                 'is_default' => 1,
                 'created_at' => now(),
@@ -24,6 +24,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::table('tbl_language')->where('code', 'en')->delete();
+        DB::table('languages')->where('code', 'en')->delete();
     }
 };
